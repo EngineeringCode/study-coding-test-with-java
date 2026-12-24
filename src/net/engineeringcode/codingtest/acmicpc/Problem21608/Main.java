@@ -5,36 +5,10 @@ import java.util.*;
  * Baekjoon Online Judge > Problem > 21608 > 상어 초등학교
  * 문제주소: https://www.acmicpc.net/problem/21608
  * 작성자: 공학코드(engineeringcode93@gmail.com)
- * 
- * 시뮬레이션 문제이다. 구현력이 중요하다.
- * 
+ *
+ * 제출용 소스 코드
+ *
  */
-
-class Position implements Comparable<Position>{
-	public int x;
-	public int y;
-	public int emptyAdjacentCount;
-	
-	public Position() {
-		
-	}
-	
-	public Position(int x, int y) {
-		this.x = x;
-		this.y = y;
-	}
-
-	@Override
-	public int compareTo(Position o) {
-		if(emptyAdjacentCount < o.emptyAdjacentCount) {
-			return -1;
-		}
-		if(emptyAdjacentCount < o.emptyAdjacentCount) {
-			
-		}
-		return 0;
-	}
-}
 
 public class Main{
 	static int N;
@@ -42,48 +16,100 @@ public class Main{
 	static int lengthOfLikePerson;
 	static int[][] mapClass;
 	static int[][] mapLikePerson;
-		
+
+	static int[] dx = {-1, 1, 0, 0};
+	static int[] dy = {0, 0, -1, 1};
+
+	static int[] satisfaction = {0, 1, 10, 100, 1000};
+
+	static class Position implements Comparable<Position>{
+		public int x;
+		public int y;
+		public int likeAdjacentCount;
+		public int emptyAdjacentCount;
+
+		public Position(int x, int y) {
+			this.x = x;
+			this.y = y;
+		}
+
+		@Override
+		public int compareTo(Position o) {
+			if(likeAdjacentCount != o.likeAdjacentCount) {
+				return o.likeAdjacentCount - likeAdjacentCount;
+			}
+			if(emptyAdjacentCount != o.emptyAdjacentCount) {
+				return o.emptyAdjacentCount - emptyAdjacentCount;
+			}
+			if(x != o.x) {
+				return x - o.x;
+			}
+			return y - o.y;
+		}
+	}
+
 	public static void main(String args[]) throws Exception
 	{
 		Scanner sc = new Scanner(System.in);
-		/*
-		Scanner sc = new Scanner("5\r\n" + 
-				"0 0 0 0 0\r\n" + 
-				"0 0 0 0 0\r\n" + 
-				"0 100 0 0 0\r\n" + 
-				"0 0 0 0 0\r\n" + 
-				"0 0 0 0 0");
-		*/
+
 		N = sc.nextInt();
 		totalPersonCount = N*N;
 		lengthOfLikePerson = 5;
 		mapClass = new int[N][N];
 		mapLikePerson = new int[totalPersonCount][lengthOfLikePerson];
-		
-		for(int i=0;i<totalPersonCount;i++) {
-			for(int j=0;j<lengthOfLikePerson;j++) {
+
+		for(int i=0; i<totalPersonCount; i++) {
+			for(int j=0; j<lengthOfLikePerson; j++) {
 				mapLikePerson[i][j] = sc.nextInt();
 			}
 		}
-		
-		/*
-		for(int i=0;i<N;i++) {
-			for(int j=0;j<N;j++) {
-				System.out.print(map[i][j]+" ");
-			}
-			System.out.println();
-		}
-		*/
-		
+
 		System.out.println(simulation());
 	}
-	
+
 	static int simulation() {
-		return 0;
+		for(int i=0; i<totalPersonCount; i++) {
+			Position best = getBestPosition(mapLikePerson[i]);
+			mapClass[best.x][best.y] = mapLikePerson[i][0];
+		}
+
+		return getTotalSatisfaction();
 	}
-	
-	static Position findLikePerson(int id){
-		
+
+	static Position getBestPosition(int[] likePersonList) {
+		Position best = null;
+
+		for(int i=0; i<N; i++) {
+			for(int j=0; j<N; j++) {
+				if(mapClass[i][j] != 0) {
+					continue;
+				}
+
+				Position pos = new Position(i, j);
+				pos.likeAdjacentCount = getCountAdjacentLike(pos, likePersonList);
+				pos.emptyAdjacentCount = getCountAdjacentEmpty(pos);
+
+				if(best == null || pos.compareTo(best) < 0) {
+					best = pos;
+				}
+			}
+		}
+
+		return best;
+	}
+
+	static int getTotalSatisfaction() {
+		int sum = 0;
+
+		for(int i=0; i<totalPersonCount; i++) {
+			Position pos = findPerson(mapLikePerson[i][0]);
+			sum += satisfaction[getCountAdjacentLike(pos, mapLikePerson[i])];
+		}
+
+		return sum;
+	}
+
+	static Position findPerson(int id) {
 		for(int i=0; i<N; i++) {
 			for(int j=0; j<N; j++) {
 				if(mapClass[i][j] == id) {
@@ -91,38 +117,47 @@ public class Main{
 				}
 			}
 		}
-		
+
 		return null;
 	}
-	
-	static int getCountAdjacentEmpty(Position pos) {
+
+	static int getCountAdjacentLike(Position pos, int[] likePersonList) {
 		int count = 0;
-		if(mapClass[pos.x][pos.y-1] == 0) {
-			++count;
+
+		for(int n=0; n<4; n++) {
+			int nx = pos.x+dx[n];
+			int ny = pos.y+dy[n];
+
+			if(!isInRange(nx, ny)) {
+				continue;
+			}
+
+			for(int i=1; i<lengthOfLikePerson; i++) {
+				if(mapClass[nx][ny] == likePersonList[i]) {
+					++count;
+				}
+			}
 		}
-		if(mapClass[pos.x-1][pos.y] == 0) {
-			++count;
-		}
-		if(mapClass[pos.x][pos.y+1] == 0) {
-			++count;
-		}
-		if(mapClass[pos.x+1][pos.y] == 0) {
-			++count;
-		}
+
 		return count;
 	}
-	
-	static Position getBestPosition(int[] likePersonList) {		
-		Position[] posList = new Position[likePersonList.length];
-		
-		for(int i=0; i<likePersonList.length; i++) {
-			Position targetPos = findLikePerson(likePersonList[i]);
-			targetPos.emptyAdjacentCount = getCountAdjacentEmpty(targetPos);
-			posList[i] = targetPos;
+
+	static int getCountAdjacentEmpty(Position pos) {
+		int count = 0;
+
+		for(int n=0; n<4; n++) {
+			int nx = pos.x+dx[n];
+			int ny = pos.y+dy[n];
+
+			if(isInRange(nx, ny) && mapClass[nx][ny] == 0) {
+				++count;
+			}
 		}
-		
-		//posList
-		
-		return null;
+
+		return count;
+	}
+
+	static boolean isInRange(int x, int y) {
+		return x >= 0 && x < N && y >= 0 && y < N;
 	}
 }
