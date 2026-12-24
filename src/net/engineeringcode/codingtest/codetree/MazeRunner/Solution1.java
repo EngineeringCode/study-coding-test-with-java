@@ -16,6 +16,29 @@ public class Solution1{
 	static int N, M, K;
 	static int[][] map;
 	static int minimumDistance = Integer.MAX_VALUE;
+	static int currentTime = 0;
+	static int[] dx = {-1, 1, 0, 0};
+	static int[] dy = {0, 0, -1, 1};
+	static int squareX = 0;
+	static int squareY = 0;
+	static int squareSize = 0;
+	
+	static class Location {
+		public int x;
+		public int y;
+		public LinkedList<Location> route = new LinkedList<>();
+		
+		Location(int x, int y){
+			this.x = x;
+			this.y = y;
+		}
+		
+		Location(int x, int y, LinkedList<Location> route) {
+			this.x = x;
+			this.y = y;
+			this.route = route;
+		}
+	}
 	
 	public static void main(String args[]) throws Exception
 	{
@@ -44,7 +67,9 @@ public class Solution1{
 		}
 		
 		// 플레이어 수는 음수로 표현한다.
-		map[sc.nextInt()-1][sc.nextInt()-1]--;
+		for(int i=0; i<M; i++) {
+			map[sc.nextInt()-1][sc.nextInt()-1]--;
+		}
 		
 		// 내구도가 10이면 출구이다.
 		map[sc.nextInt()][sc.nextInt()] = 10;
@@ -53,28 +78,97 @@ public class Solution1{
 	}
 	
 	static int simulation() {
+		while(!isFinished()) {
+			movePlayers();
+		}
 
 		return 0;
 	}
 	
 	static void movePlayers() {
-		
-	}
-	
-	static int getDistance(int x1, int y1, int x2, int y2) {
-		return Math.abs(x1-x2)+Math.abs(y1-y2);
-	}
-	
-	static void getClosestPlayer() {		
-		
-	}
-	
-	static void getSquare(){
+		for(int x=0; x<N; x++) {
+			for(int y=0; y<N; y++) {
+				if(map[x][y] < 0) {
+					printArray(map);
+					
+					LinkedList<Location> queue = new LinkedList<>();
+					LinkedList<Location> route = new LinkedList<>();
+					boolean[][] visited = new boolean[N][N];
+					
+					Location loc = new Location(x, y, route);
+					queue.add(loc);
+										
+					while(!queue.isEmpty()) {
+						Location currentLoc = queue.poll();
+						visited[currentLoc.x][currentLoc.y] = true;
+						
+						for(int n=0; n<4; n++) {	
+							int nx = x+dx[n];
+							int ny = y+dy[n];
+							
+							if(nx < 0 || nx >= N || ny < 0 || ny >= N) {
+								continue;
+							}
+							
+							if(map[nx][ny] == 10) {
+								map[x][y] = 0;
+								break;
+							}
+							
+							if(map[nx][ny] <= 0) {
+								map[nx][ny] -= map[x][y];
+								map[x][y] = 0;
+								visited[nx][ny] = true;
 
+								LinkedList<Location> nextRoot = (LinkedList<Location>) loc.route.clone();
+								nextRoot.add(new Location(nx, ny));
+								queue.add(new Location(nx, ny, nextRoot));
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	
+	static Location findExit() {
+		for(int i=0; i<N; i++) {
+			for(int j=0; j<N; j++) {
+				if(map[i][j] == 10) {
+					return new Location(i, j);
+				}
+			}
+		}
+		return null;
 	}
 	
 	static void rotate() {
 
+	}
+	
+	static void findSquare() {
+		
+	}
+	
+	static boolean isFinished() {
+		if(currentTime >= K) {
+			return true;
+		}
+		
+		int remainPlayerCount = 0;
+		for(int i=0; i<N; i++) {
+			for(int j=0; j<N; j++) {
+				if(map[i][j] < 0) {
+					remainPlayerCount += Math.abs(map[i][j]);
+				}
+				
+				if(remainPlayerCount > 1) {
+					return false;
+				}
+			}
+		}
+		
+		return true;
 	}
 	
 	static void printArray(int[][] arr) {
